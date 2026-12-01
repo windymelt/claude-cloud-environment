@@ -59,12 +59,18 @@ $LANG_LINE
 exec java $TS_OPTS -jar "$CS_JAR" "\$@"
 EOF
 
+# ネイティブ版 scala-cli は先頭の -D をシステムプロパティとして受け取るが、
+# -D の後ろに --power が来るとランチャーオプションとして解釈されず、
+# `scala-cli --power package -o ...` が "Unrecognized argument: -o" で失敗する。
+# 先頭の --power だけは -D より前に移す。
 cat > "$WRAP_DIR/scala-cli" <<EOF
 #!/usr/bin/env bash
 export COURSIER_REPOSITORIES="\${COURSIER_REPOSITORIES:-$MIRROR}"
 export COURSIER_MIRRORS="\${COURSIER_MIRRORS:-$MIRROR_CONF}"
 $LANG_LINE
-exec "$CS_BIN/scala-cli" $TS_OPTS "\$@"
+pre=()
+while [ \$# -gt 0 ] && [ "\$1" = "--power" ]; do pre+=("\$1"); shift; done
+exec "$CS_BIN/scala-cli" "\${pre[@]}" $TS_OPTS "\$@"
 EOF
 
 for app in scala scalac; do
